@@ -5,8 +5,8 @@ set -euo pipefail
 export LC_ALL=C.UTF-8
 export PATH="${PREFIX:-}/opt/benchme/bin:${PATH}"
 
-readonly UPDATE_SELF_URL="https://pastebin.com/raw/UyXBcVLH"
-readonly UPDATE_DEB_URL="http://localhost:8888"
+readonly UPDATE_SELF_URL="https://raw.githubusercontent.com/orborbson/benchme/main/benchme.sh"
+readonly UPDATE_DEB_URL="https://github.com/orborbson/benchme/releases/latest/download"
 
 readonly PING_TOKEN="***benchme-ok***"
 readonly SYSBENCH_VER_REQ="1.1.0-3ceba0b"
