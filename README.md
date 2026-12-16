@@ -1,5 +1,5 @@
 # benchme
-A simple benchmark script for Linux (amd64/arm64) and Termux (arm/aarch64). Uses sysbench and 7-zip. Requires Bash.
+A simple benchmark script for Linux (amd64/arm64) and Android Termux (arm/aarch64). Uses sysbench and 7-zip. Requires Bash.
 
 ## Install (online)
 ```bash
