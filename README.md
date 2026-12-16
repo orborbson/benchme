@@ -1,5 +1,5 @@
 # benchme
-Simple sysbench and 7-zip benchmark script for Debian-based Linux (amd64/arm64) and Termux (arm/aarch64). Requires Bash.
+A simple benchmark script for Linux (amd64/arm64) and Termux (arm/aarch64). Uses sysbench and 7-zip. Requires Bash.
 
 ## Install (online)
 ```bash
