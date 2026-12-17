@@ -404,6 +404,7 @@ set_globals() {
 
 	THREADS_ALL=$(nproc --all)
 	if [[ "$RUN_DISK" == "true" ]] && ! TEST_DIR=$(mktemp -q -d -p "${ORIG_PWD}" .benchme.XXXXXX); then
+		echo "<error> create temp dir for disk test failed" >&2
 		exit 1
 	fi
 }
