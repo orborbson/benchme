@@ -34,7 +34,9 @@ is_termux() {
 	else
 		IS_TERMUX=false
 	fi
-}; is_termux
+}
+
+is_termux
 
 usage() {
 	local sc="${BASH_SOURCE[0]##*/}"
@@ -193,6 +195,7 @@ update_self() {
 	fi
 
 	local target_dir="${target%/*}"
+	target_dir="${target_dir:-/}"
 	local -a su=()
 	if [[ "$IS_TERMUX" != "true" ]] && (( EUID != 0 )) && ! [[ -w "$target" && -w "$target_dir" ]]; then
 		cmd_check sudo
