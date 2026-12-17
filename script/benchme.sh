@@ -18,6 +18,7 @@ LOG_FILE=""
 HW_NAME=""
 TEST_DIR=""
 
+IS_TERMUX=false
 THREADS_ALL=""
 THREADS_DISK=1
 WAKELOCK=false
@@ -26,6 +27,14 @@ RUN_ZIP=false
 CPU_MULTI_TIME=2
 SYSBENCH_VER=""
 ZIP_VER=""
+
+is_termux() {
+	if [[ -n "${TERMUX_VERSION:-}" ]]; then
+		IS_TERMUX=true
+	else
+		IS_TERMUX=false
+	fi
+}; is_termux
 
 usage() {
 	local sc="${BASH_SOURCE[0]##*/}"
@@ -114,34 +123,29 @@ update_self() {
 	target=$(readlink -f -- "${BASH_SOURCE[0]}") || return 1
 	fn="${target##*/}"
 
-	case "$fn" in
-		benchme|benchme.sh)
-			if ! [[ -f "$target" && -w "$target" ]]; then
-				echo "<error> '${fn}' is not writable (missing sudo?)" >&2
-				return 1
-			fi
-			;;
-		*)
-			echo "<error> invalid filename '${fn}'" >&2
-			return 1
-			;;
-	esac
-
-	local raw_file="" tmp_file=""
-	if ! raw_file=$(mktemp -q) || ! tmp_file=$(mktemp -q); then
-		rm -f -- "${raw_file:-}" "${tmp_file:-}" &>/dev/null
+	if [[ ! -f "$target" ]]; then
+		echo "<error> '${fn}' is not a regular file" >&2
 		return 1
 	fi
+
+	local tmp_dir=""
+	if ! tmp_dir=$(mktemp -d -q); then
+		echo "<error> create temp dir failed" >&2
+		return 1
+	fi
+
+	local raw_file="${tmp_dir}/raw.sh"
+	local tmp_file="${tmp_dir}/new.sh"
 	
 	trap '
-		rm -f -- "${raw_file:-}" "${tmp_file:-}" &>/dev/null
+		rm -rf -- "${tmp_dir:-}" &>/dev/null
 		echo "" >&2
 		trap - INT RETURN
 		exit 130
 	' INT
 	
 	trap '
-		rm -f -- "${raw_file:-}" "${tmp_file:-}" &>/dev/null
+		rm -rf -- "${tmp_dir:-}" &>/dev/null
 		trap - INT RETURN
 	' RETURN
 
@@ -188,12 +192,23 @@ update_self() {
 		return 0
 	fi
 
-	if ! chmod --reference="$target" "$tmp_file"; then
+	local target_dir="${target%/*}"
+	local -a su=()
+	if [[ "$IS_TERMUX" != "true" ]] && (( EUID != 0 )) && ! [[ -w "$target" && -w "$target_dir" ]]; then
+		cmd_check sudo
+		su=("sudo")
+		if ! "${su[@]}" -p ">> sudo password for %p: " -v; then
+			echo "<error> sudo authentication failed" >&2
+			return 1
+		fi
+	fi
+
+	if ! "${su[@]}" chmod --reference="$target" "$tmp_file"; then
 		echo "<error> chmod failed" >&2
 		return 1
 	fi
 
-	if ! mv -f -- "$tmp_file" "$target"; then
+	if ! "${su[@]}" mv -f -- "$tmp_file" "$target"; then
 		echo "<error> replace failed" >&2
 		return 1
 	fi
@@ -212,7 +227,7 @@ update_deb() {
 	local sys="linux"
 	local -a su=("sudo")
 
-	if [[ -n "${TERMUX_VERSION:-}" ]]; then
+	if [[ "$IS_TERMUX" == "true" ]]; then
 		sys="termux"
 		su=()
 		if [[ "$(dpkg-query -W -f='${Status}' root-repo 2>/dev/null || true)" != "install ok installed" ]]; then
@@ -335,7 +350,7 @@ pkg_check() {
 		pkg+=( 7zz )
 	fi
 	
-	if [[ -n "${TERMUX_VERSION:-}" ]]; then 
+	if [[ "$IS_TERMUX" == "true" ]]; then 
 		pkg+=( termux-wake-lock termux-wake-unlock timeout )
 	fi
 	
@@ -347,7 +362,7 @@ get_hw_name() {
 
 	if [[ -r /boot/dietpi/.hw_model ]]; then
 		hw_name=$(. /boot/dietpi/.hw_model 2>/dev/null || true; echo "${G_HW_MODEL_NAME:-}")
-	elif [[ -n "${TERMUX_VERSION:-}" ]] && command -v getprop &>/dev/null; then
+	elif [[ "$IS_TERMUX" == "true" ]] && command -v getprop &>/dev/null; then
 		hw_name=$(getprop ro.product.model 2>/dev/null || true)
 		[[ -z "$hw_name" ]] && hw_name=$(getprop ro.vendor.product.model 2>/dev/null || true)
 	elif [[ -r /proc/device-tree/model ]]; then
@@ -399,8 +414,8 @@ sys_info() {
 			. /etc/os-release 2>/dev/null || true
 			echo "DietPi v${G_DIETPI_VERSION_CORE:-?}.${G_DIETPI_VERSION_SUB:-?}.${G_DIETPI_VERSION_RC:-?} (${VERSION_CODENAME:-Linux})"
 		)
-	elif [[ -n "${TERMUX_VERSION:-}" ]]; then
-		os_name="Android $(getprop ro.build.version.release 2>/dev/null || echo "?") (Termux ${TERMUX_VERSION})"
+	elif [[ "$IS_TERMUX" == "true" ]]; then
+		os_name="Android $(getprop ro.build.version.release 2>/dev/null || echo "?") (Termux ${TERMUX_VERSION:-?})"
 	elif [[ -r /etc/os-release ]]; then
 		os_name=$(. /etc/os-release 2>/dev/null || true; echo "${PRETTY_NAME:-${NAME:-Linux}}")
 	else
@@ -673,13 +688,13 @@ summary() {
 }
 
 wake_lock() {
-	if [[ -n "${TERMUX_VERSION:-}" ]] && timeout 3s termux-wake-lock; then
+	if [[ "$IS_TERMUX" == "true" ]] && timeout 3s termux-wake-lock; then
 		WAKELOCK=true
 	fi &>/dev/null
 }
 
 wake_unlock() {
-	if [[ -n "${TERMUX_VERSION:-}" ]] && [[ "$WAKELOCK" == "true" ]]; then
+	if [[ "$IS_TERMUX" == "true" ]] && [[ "$WAKELOCK" == "true" ]]; then
 		local i
 		for (( i=0; i<3; i++ )); do
 			timeout 3s termux-wake-unlock || true
