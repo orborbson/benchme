@@ -34,9 +34,7 @@ is_termux() {
 	else
 		IS_TERMUX=false
 	fi
-}
-
-is_termux
+}; is_termux
 
 usage() {
 	local sc="${BASH_SOURCE[0]##*/}"
