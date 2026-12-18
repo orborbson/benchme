@@ -18,7 +18,7 @@ LOG_FILE=""
 HW_NAME=""
 TEST_DIR=""
 
-IS_TERMUX=false
+PLATFORM="linux"
 THREADS_ALL=""
 THREADS_DISK=1
 WAKELOCK=false
@@ -28,13 +28,13 @@ CPU_MULTI_TIME=2
 SYSBENCH_VER=""
 ZIP_VER=""
 
-is_termux() {
+get_platform() {
 	if [[ -n "${TERMUX_VERSION:-}" ]]; then
-		IS_TERMUX=true
+		PLATFORM="termux"
 	else
-		IS_TERMUX=false
+		PLATFORM="linux"
 	fi
-}; is_termux
+}
 
 usage() {
 	local sc="${BASH_SOURCE[0]##*/}"
@@ -195,7 +195,7 @@ update_self() {
 	local target_dir="${target%/*}"
 	target_dir="${target_dir:-/}"
 	local -a su=()
-	if [[ "$IS_TERMUX" != "true" ]] && (( EUID != 0 )) && ! [[ -w "$target" && -w "$target_dir" ]]; then
+	if [[ "$PLATFORM" != "termux" ]] && (( EUID != 0 )) && ! [[ -w "$target" && -w "$target_dir" ]]; then
 		cmd_check sudo
 		su=("sudo")
 		if ! "${su[@]}" -p ">> sudo password for %p: " -v; then
@@ -225,11 +225,9 @@ update_deb() {
 
 	cmd_check apt-get curl dpkg dpkg-query env mktemp
 
-	local sys="linux"
 	local -a su=("sudo")
 
-	if [[ "$IS_TERMUX" == "true" ]]; then
-		sys="termux"
+	if [[ "$PLATFORM" == "termux" ]]; then
 		su=()
 		if [[ "$(dpkg-query -W -f='${Status}' root-repo 2>/dev/null || true)" != "install ok installed" ]]; then
 			echo ">> installing 'root-repo' ..." >&2
@@ -269,7 +267,7 @@ update_deb() {
 	' RETURN
 
 	local deb deb_path proto="https"
-	deb="benchme_${sys}_$(dpkg --print-architecture).deb"
+	deb="benchme_${PLATFORM}_$(dpkg --print-architecture).deb"
 	deb_path="${tmp_dir}/${deb}"
 
 	if [[ "$UPDATE_DEB_URL" == http://* ]]; then
@@ -351,7 +349,7 @@ pkg_check() {
 		pkg+=( 7zz )
 	fi
 	
-	if [[ "$IS_TERMUX" == "true" ]]; then 
+	if [[ "$PLATFORM" == "termux" ]]; then 
 		pkg+=( termux-wake-lock termux-wake-unlock timeout )
 	fi
 	
@@ -363,7 +361,7 @@ get_hw_name() {
 
 	if [[ -r /boot/dietpi/.hw_model ]]; then
 		hw_name=$(. /boot/dietpi/.hw_model 2>/dev/null || true; echo "${G_HW_MODEL_NAME:-}")
-	elif [[ "$IS_TERMUX" == "true" ]] && command -v getprop &>/dev/null; then
+	elif [[ "$PLATFORM" == "termux" ]] && command -v getprop &>/dev/null; then
 		hw_name=$(getprop ro.product.model 2>/dev/null || true)
 		[[ -z "$hw_name" ]] && hw_name=$(getprop ro.vendor.product.model 2>/dev/null || true)
 	elif [[ -r /proc/device-tree/model ]]; then
@@ -384,7 +382,7 @@ set_globals() {
 		gsub(/^_+|_+$/, "", s)
 		print (s ? s : "unknown-device")
 	}')
-	LOG_FILE="${ORIG_PWD}/log.${safe_hw}.$(date +%Y%m%d_%H%M%S).txt"
+	LOG_FILE="${ORIG_PWD}/log.${safe_hw}.${PLATFORM}.$(date +%Y%m%d_%H%M%S).txt"
 
 	SYSBENCH_VER="$(sysbench --version 2>/dev/null | gawk 'tolower($1)~/^sysbench/{print $2; exit}' || echo 'n/a')"
 	if [[ "$SYSBENCH_VER" != "$SYSBENCH_VER_REQ" ]]; then
@@ -416,7 +414,7 @@ sys_info() {
 			. /etc/os-release 2>/dev/null || true
 			echo "DietPi v${G_DIETPI_VERSION_CORE:-?}.${G_DIETPI_VERSION_SUB:-?}.${G_DIETPI_VERSION_RC:-?} (${VERSION_CODENAME:-Linux})"
 		)
-	elif [[ "$IS_TERMUX" == "true" ]]; then
+	elif [[ "$PLATFORM" == "termux" ]]; then
 		os_name="Android $(getprop ro.build.version.release 2>/dev/null || echo "?") (Termux ${TERMUX_VERSION:-?})"
 	elif [[ -r /etc/os-release ]]; then
 		os_name=$(. /etc/os-release 2>/dev/null || true; echo "${PRETTY_NAME:-${NAME:-Linux}}")
@@ -690,13 +688,13 @@ summary() {
 }
 
 wake_lock() {
-	if [[ "$IS_TERMUX" == "true" ]] && timeout 3s termux-wake-lock; then
+	if [[ "$PLATFORM" == "termux" ]] && timeout 3s termux-wake-lock; then
 		WAKELOCK=true
 	fi &>/dev/null
 }
 
 wake_unlock() {
-	if [[ "$IS_TERMUX" == "true" ]] && [[ "$WAKELOCK" == "true" ]]; then
+	if [[ "$PLATFORM" == "termux" ]] && [[ "$WAKELOCK" == "true" ]]; then
 		local i
 		for (( i=0; i<3; i++ )); do
 			timeout 3s termux-wake-unlock || true
@@ -740,6 +738,7 @@ ping_reply() {
 	echo "$PING_TOKEN"
 }
 
+get_platform
 parse_arg "$@"
 pkg_check
 set_globals
