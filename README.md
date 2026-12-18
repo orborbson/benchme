@@ -17,8 +17,7 @@ apt update && apt install -y root-repo && apt install -y ./benchme_*.deb
 
 ## Uninstall
 ```bash
-SU=$([[ -n $TERMUX_VERSION ]] || (( EUID == 0 )) || echo sudo)
-$SU apt-get purge -y benchme
+SU=$([[ -n $TERMUX_VERSION ]] || (( EUID == 0 )) || echo sudo); $SU apt-get purge -y benchme
 ```
 
 ## Usage
