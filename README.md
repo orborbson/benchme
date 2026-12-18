@@ -6,7 +6,7 @@ A simple benchmark script for Linux (`amd64`/`arm64`) and Android Termux (`arm`/
 SU=$([[ -n $TERMUX_VERSION ]] || (( EUID == 0 )) || echo sudo); $SU apt-get update && $SU apt-get install -y curl && curl -fsSL "https://raw.githubusercontent.com/orborbson/benchme/refs/heads/master/script/benchme.sh" | bash -s -- --upd-deb
 ```
 
-## Install manually from downloaded .deb
+## Install manually from .deb
 ```bash
 # Linux
 sudo apt update && sudo apt install -y ./benchme_*.deb
