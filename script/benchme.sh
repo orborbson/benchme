@@ -295,7 +295,10 @@ update_deb() {
 }
 
 parse_arg() {
-	if (( $# == 0 )); then usage 1; fi
+	if (( $# == 0 )) || [[ "$1" == "--" ]]; then
+		usage 1
+	fi
+	
 	while (( $# > 0 )); do
 		case "$1" in
 			-h|--help) usage 0 ;;
