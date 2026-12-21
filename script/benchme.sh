@@ -53,8 +53,8 @@ Options:
   -h, --help         Display this help
   
 Update:
-  --upd-me           Update this script
-  --upd-deb          Update full package (.deb)
+  --upd-me           Update script only (latest)
+  --upd-deb          Update full .deb (overwrites script)
 
 Examples:
   ${sc} -d -z -s 5
