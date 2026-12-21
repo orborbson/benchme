@@ -9,10 +9,10 @@ SU=$([[ -n $TERMUX_VERSION ]] || (( EUID == 0 )) || echo sudo); $SU apt-get upda
 ## Install manually from .deb
 ```bash
 # Linux
-sudo apt update && sudo apt install -y ./benchme_*.deb
+sudo apt update && sudo apt install -y ./benchme*.deb
 
 # Termux
-apt update && apt install -y root-repo && apt install -y ./benchme_*.deb
+apt update && apt install -y root-repo && apt install -y ./benchme*.deb
 ```
 
 ## Uninstall
