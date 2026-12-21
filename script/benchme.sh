@@ -42,11 +42,11 @@ usage() {
 Usage: ${sc} [OPTIONS]
 
 Options:
-  -q, --quick        Run default benchmark (-s 2)
-  -f, --full         Run full benchmark (-d -z -s 2)
-  -l, --long         Run longer full benchmark (-d -z -s 5)
-  -d, --disk         Enable disk benchmark
-  -z, --zip          Enable 7-zip benchmark
+  -q, --quick        Run default test      [-s 2]
+  -f, --full         Run full test         [-s 2 -d -z]
+  -l, --long         Run longer full test  [-s 5 -d -z]
+  -d, --disk         Enable disk test      [-s 2 -d]
+  -z, --zip          Enable 7-zip test     [-s 2 -z]
   -s, --stress N     Run CPU-stress test for N minutes
                      (0 = disable)
   -h, --help         Display this help
