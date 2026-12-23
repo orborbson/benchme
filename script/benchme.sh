@@ -482,7 +482,7 @@ cpu_multi_test() {
 	bench cpu \
 		--cpu-max-prime=10000 \
 		--threads="$THREADS_ALL" \
-		--report-interval=10 \
+		--report-interval=5 \
 		--time="$t" \
 		--warmup-time=5 \
 		run
