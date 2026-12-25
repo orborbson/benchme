@@ -347,7 +347,7 @@ cmd_check() {
 }
 
 pkg_check() {
-	local -a pkg=( df find findmnt gawk lscpu nproc paste stdbuf sysbench tee tr )
+	local -a pkg=( df find findmnt gawk lscpu nproc paste script sysbench tee tr )
 
 	if [[ "$RUN_ZIP" == "true" ]]; then 
 		pkg+=( 7zr )
@@ -468,8 +468,13 @@ header() {
 
 bench() {
 	sleep 1
-	stdbuf -oL sysbench "$@" | gawk '/^[Rr]unning/ { start=1 } start { print; fflush() }' \
-		|| echo ">> warning: test failed" >&2
+	local cmd
+	printf -v cmd '%q ' sysbench "$@"
+	SHELL="$BASH" script -qefc "$cmd" /dev/null </dev/null |
+		gawk '{ sub(/\r$/, "") }
+		      /^[Rr]unning/ { start=1 }
+		      start || /^(FATAL|ERROR):/ { print; fflush() }' ||
+		echo ">> warning: test failed" >&2
 }
 
 cpu_single_test() {
@@ -612,15 +617,17 @@ zip_test() {
 	if [[ "$RUN_ZIP" != "true" ]]; then return 0; fi
 
 	_run_zip() {
-		header "7-ZIP: $1"
-		sleep 1
-		stdbuf -oL 7zr b 2 -md20 ${2:+"$2"} | \
-			gawk 'tolower($0)~/^1t cpu freq/ { start=1 } start { print; fflush() }' \
-			|| echo ">> warning: 7-zip test failed" >&2
+	header "7-ZIP: $1"
+	sleep 1
+	script -qefc "7zr b 2 -md20 ${2:-}" /dev/null </dev/null |
+		gawk '{ sub(/\r$/, "") }
+		      tolower($0) ~ /^1t cpu freq/ { start=1 }
+		      start { print; fflush() }' ||
+		echo ">> warning: 7-zip test failed" >&2
 	}
 
 	_run_zip "SINGLE-CORE" "-mmt1"
-	_run_zip "ALL-CORE"
+	_run_zip "ALL-CORE" "-mmt=on"
 }
 
 summary() {
