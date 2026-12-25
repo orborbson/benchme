@@ -3,13 +3,13 @@
 
 set -euo pipefail
 export LC_ALL=C.UTF-8
-export PATH="${PREFIX:-}/opt/benchme/bin:${PATH}"
+export PATH="${PREFIX:-}/usr/libexec/benchme/bin:${PATH}"
 
 readonly UPDATE_SELF_URL="https://raw.githubusercontent.com/orborbson/benchme/refs/heads/master/script/benchme.sh"
 readonly UPDATE_DEB_URL="https://github.com/orborbson/benchme/releases/latest/download"
 
 readonly PING_TOKEN="***benchme-ok***"
-readonly SYSBENCH_VER_REQ="1.1.0-3ceba0b"
+readonly SYSBENCH_VER_REQ="1.1.0-e0239da"
 readonly ZIP_VER_REQ="26.06"
 readonly PAD="///////////////"
 
@@ -350,7 +350,7 @@ pkg_check() {
 	local -a pkg=( df find findmnt gawk lscpu nproc paste stdbuf sysbench tee tr )
 
 	if [[ "$RUN_ZIP" == "true" ]]; then 
-		pkg+=( 7zz )
+		pkg+=( 7zr )
 	fi
 	
 	if [[ "$PLATFORM" == "termux" ]]; then 
@@ -388,16 +388,24 @@ set_globals() {
 	}')
 	LOG_FILE="${ORIG_PWD}/log.${safe_hw}.${PLATFORM}.$(date +%Y%m%d_%H%M%S).txt"
 
-	SYSBENCH_VER="$(sysbench --version 2>/dev/null | gawk 'tolower($1)~/^sysbench/{print $2; exit}' || echo 'n/a')"
+	if ! SYSBENCH_VER="$(sysbench --version 2>/dev/null | gawk 'tolower($1)~/^sysbench/{print $2; exit}')"; then
+		echo "<error> sysbench (code: $?)" >&2
+		exit 1
+	fi
+	
 	if [[ "$SYSBENCH_VER" != "$SYSBENCH_VER_REQ" ]]; then
-		echo "<error> sysbench version '$SYSBENCH_VER_REQ' required (found: '$SYSBENCH_VER')" >&2
+		echo "<error> sysbench version '${SYSBENCH_VER_REQ}' required (found: '${SYSBENCH_VER:-n/a}')" >&2
 		exit 1
 	fi
 
 	if [[ "$RUN_ZIP" == "true" ]]; then
-		ZIP_VER="$(7zz --help 2>/dev/null | gawk 'tolower($1)~/^7-zip/{print $3; exit}' || echo 'n/a')"
+		if ! ZIP_VER="$(7zr --help 2>/dev/null | gawk 'tolower($1)~/^7-zip/{print $3; exit}')"; then
+			echo "<error> 7zr (code: $?)" >&2
+			exit 1
+		fi
+		
 		if [[ "$ZIP_VER" != "$ZIP_VER_REQ" ]]; then
-			echo "<error> 7zz version '$ZIP_VER_REQ' required (found: '$ZIP_VER')" >&2
+			echo "<error> 7zr version '${ZIP_VER_REQ}' required (found: '${ZIP_VER:-n/a}')" >&2
 			exit 1
 		fi
 	fi
@@ -606,7 +614,7 @@ zip_test() {
 	_run_zip() {
 		header "7-ZIP: $1"
 		sleep 1
-		stdbuf -oL 7zz b 2 -md20 ${2:+"$2"} | \
+		stdbuf -oL 7zr b 2 -md20 ${2:+"$2"} | \
 			gawk 'tolower($0)~/^1t cpu freq/ { start=1 } start { print; fflush() }' \
 			|| echo ">> warning: 7-zip test failed" >&2
 	}
