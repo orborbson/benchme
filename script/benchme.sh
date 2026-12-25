@@ -447,11 +447,13 @@ sys_info() {
 		key=="buffers:"{buf=$2/1024}
 		key=="cached:"{cached=$2/1024}
 		key=="sreclaimable:"{srecl=$2/1024}
+		key=="shmem:"{shmem=$2/1024}
 		END{
-			if(!has_avail)avail=free+buf+cached+srecl
+			if(!has_avail)avail=free+buf+cached+srecl-shmem
 			if(tot)printf "# RAM: %.0fMiB total | %.0fMiB free\n",tot,avail
 		}
 	' /proc/meminfo 2>/dev/null || true
+
 
 	local mnt="" fstype="" dev="" slave=""
 	mnt=$(findmnt -no TARGET -T "$ORIG_PWD" 2>/dev/null || true)
