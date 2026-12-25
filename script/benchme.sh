@@ -3,7 +3,7 @@
 
 set -euo pipefail
 export LC_ALL=C.UTF-8
-export PATH="${PREFIX:-}/usr/libexec/benchme/bin:${PATH}"
+export PATH="${PREFIX:-}/opt/benchme/bin:${PATH}"
 
 readonly UPDATE_SELF_URL="https://raw.githubusercontent.com/orborbson/benchme/refs/heads/master/script/benchme.sh"
 readonly UPDATE_DEB_URL="https://github.com/orborbson/benchme/releases/latest/download"
