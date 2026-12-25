@@ -439,9 +439,18 @@ sys_info() {
 	echo "# KERNEL: $(uname -r) ($(uname -m)) | DPKG: $(dpkg --print-architecture 2>/dev/null || echo 'n/a')"
 
 	gawk '
-		tolower($1)=="memtotal:" { tot=$2/1024 }
-		tolower($1)=="memavailable:" { avail=$2/1024 }
-		END { if (tot) printf "# RAM: %.0fMiB total | %.0fMiB free\n", tot, avail }
+		BEGIN{has_avail=0}
+		{key=tolower($1)}
+		key=="memtotal:"{tot=$2/1024}
+		key=="memavailable:"{avail=$2/1024;has_avail=1}
+		key=="memfree:"{free=$2/1024}
+		key=="buffers:"{buf=$2/1024}
+		key=="cached:"{cached=$2/1024}
+		key=="sreclaimable:"{srecl=$2/1024}
+		END{
+			if(!has_avail)avail=free+buf+cached+srecl
+			if(tot)printf "# RAM: %.0fMiB total | %.0fMiB free\n",tot,avail
+		}
 	' /proc/meminfo 2>/dev/null || true
 
 	local mnt="" fstype="" dev="" slave=""
