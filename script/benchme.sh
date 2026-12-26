@@ -3,6 +3,7 @@
 
 set -euo pipefail
 export LC_ALL=C.UTF-8
+readonly ORIG_PATH="$PATH"
 export PATH="${PREFIX:-}/opt/benchme/bin:${PATH}"
 
 readonly UPDATE_SELF_URL="https://raw.githubusercontent.com/orborbson/benchme/refs/heads/master/script/benchme.sh"
@@ -24,6 +25,7 @@ THREADS_DISK=1
 WAKELOCK=false
 RUN_DISK=false
 RUN_ZIP=false
+SYS_BIN=false
 CPU_MULTI_TIME=2
 SYSBENCH_VER=""
 ZIP_VER=""
@@ -43,22 +45,30 @@ A simple benchmark script.
 
 Usage: ${sc} [OPTIONS]
 
-Options:
+Presets:
   -q, --quick        Default test           [-s 2]
   -f, --full         Full test              [-d -z -s 2]
   -l, --long         Longer full test       [-d -z -s 5]
+
+Test options:
   -d, --disk         Default + disk test    [-d -s 2]
   -z, --zip          Default + 7-zip test   [-z -s 2]
   -s, --stress N     CPU-stress test (N minutes, 0 = off)
-  -h, --help         Display this help
-  
+
+Runtime:
+  --sys-bin          Use system binaries (skip bundled)
+
 Update:
   --upd-me           Update script only (latest)
   --upd-deb          Update full .deb (overwrites script)
 
+General:
+  -h, --help         Display this help
+
 Examples:
   ${sc} -d -z -s 5
   ${sc} --full -s 5
+  ${sc} --full --sys-bin
   ${sc} --upd-me
 EOF
 	exit "${1:-0}"
@@ -303,6 +313,7 @@ parse_arg() {
 	while (( $# > 0 )); do
 		case "$1" in
 			-h|--help) usage 0 ;;
+			--sys-bin) SYS_BIN=true ;;
 			--upd-me) update_self; exit $? ;;
 			--upd-deb) update_deb; exit $? ;;
 			--ping) ping_reply; exit 0 ;;
@@ -357,6 +368,10 @@ pkg_check() {
 		pkg+=( termux-wake-lock termux-wake-unlock timeout )
 	fi
 	
+	if [[ "$SYS_BIN" == "true" ]]; then
+		export PATH="$ORIG_PATH"
+	fi
+	
 	cmd_check "${pkg[@]}"
 }
 
@@ -386,33 +401,48 @@ set_globals() {
 		gsub(/^_+|_+$/, "", s)
 		print (s ? s : "unknown-device")
 	}')
+	
 	LOG_FILE="${ORIG_PWD}/log.${safe_hw}.${PLATFORM}.$(date +%Y%m%d_%H%M%S).txt"
-
-	if ! SYSBENCH_VER="$(sysbench --version 2>/dev/null | gawk 'tolower($1)~/^sysbench/{print $2; exit}')"; then
-		echo "<error> sysbench (code: $?)" >&2
+	THREADS_ALL=$(nproc --all)
+	
+	if [[ "$RUN_DISK" == "true" ]] && ! TEST_DIR=$(mktemp -q -d -p "${ORIG_PWD}" .benchme.XXXXXX); then
+		echo "<error> create temp dir for disk test failed" >&2
 		exit 1
+	fi
+
+	local ret=0
+	SYSBENCH_VER="$(sysbench --version 2>/dev/null \
+		| gawk 'tolower($1)~/^sysbench/{ver=$2; exit} END{print(ver != "" ? ver : "n/a")}')" \
+		|| ret=$?
+
+	if (( ret != 0 )); then
+		echo "<error> sysbench (code: ${ret})" >&2
+		exit 1
+	fi
+	
+	ret=0
+	if [[ "$RUN_ZIP" == "true" ]]; then
+		ZIP_VER="$(7zr --help 2>/dev/null \
+		| gawk 'tolower($1)~/^7-zip/{ver=$3; exit} END{print(ver != "" ? ver : "n/a")}')" \
+		|| ret=$?
+		
+		if (( ret != 0 )); then
+			echo "<error> 7zr (code: ${ret})" >&2
+			exit 1
+		fi
+	fi
+
+	if [[ "$SYS_BIN" == "true" ]]; then
+		return 0
 	fi
 	
 	if [[ "$SYSBENCH_VER" != "$SYSBENCH_VER_REQ" ]]; then
 		echo "<error> sysbench version '${SYSBENCH_VER_REQ}' required (found: '${SYSBENCH_VER:-n/a}')" >&2
 		exit 1
 	fi
-
-	if [[ "$RUN_ZIP" == "true" ]]; then
-		if ! ZIP_VER="$(7zr --help 2>/dev/null | gawk 'tolower($1)~/^7-zip/{print $3; exit}')"; then
-			echo "<error> 7zr (code: $?)" >&2
-			exit 1
-		fi
-		
-		if [[ "$ZIP_VER" != "$ZIP_VER_REQ" ]]; then
-			echo "<error> 7zr version '${ZIP_VER_REQ}' required (found: '${ZIP_VER:-n/a}')" >&2
-			exit 1
-		fi
-	fi
-
-	THREADS_ALL=$(nproc --all)
-	if [[ "$RUN_DISK" == "true" ]] && ! TEST_DIR=$(mktemp -q -d -p "${ORIG_PWD}" .benchme.XXXXXX); then
-		echo "<error> create temp dir for disk test failed" >&2
+	
+	if [[ "$RUN_ZIP" == "true" ]] && [[ "$ZIP_VER" != "$ZIP_VER_REQ" ]]; then
+		echo "<error> 7zr version '${ZIP_VER_REQ}' required (found: '${ZIP_VER:-n/a}')" >&2
 		exit 1
 	fi
 }
