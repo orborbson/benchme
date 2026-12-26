@@ -66,8 +66,8 @@ General:
   -h, --help         Display this help
 
 Examples:
-  ${sc} -d -z -s 5
-  ${sc} --full -s 5
+  ${sc} -d -z -s 3
+  ${sc} -f -s 5
   ${sc} --full --sys-bin
   ${sc} --upd-me
 EOF
