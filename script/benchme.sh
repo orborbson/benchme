@@ -410,24 +410,24 @@ set_globals() {
 		exit 1
 	fi
 
-	local ret=0
+	local rc=0
 	SYSBENCH_VER="$(sysbench --version 2>/dev/null \
 		| gawk 'tolower($1)~/^sysbench/{ver=$2; exit} END{print(ver != "" ? ver : "n/a")}')" \
-		|| ret=$?
+		|| rc=$?
 
-	if (( ret != 0 )); then
-		echo "<error> sysbench (code: ${ret})" >&2
+	if (( rc != 0 )); then
+		echo "<error> sysbench (code: ${rc})" >&2
 		exit 1
 	fi
 	
-	ret=0
+	rc=0
 	if [[ "$RUN_ZIP" == "true" ]]; then
 		ZIP_VER="$(7zr --help 2>/dev/null \
 		| gawk 'tolower($1)~/^7-zip/{ver=$3; exit} END{print(ver != "" ? ver : "n/a")}')" \
-		|| ret=$?
+		|| rc=$?
 		
-		if (( ret != 0 )); then
-			echo "<error> 7zr (code: ${ret})" >&2
+		if (( rc != 0 )); then
+			echo "<error> 7zr (code: ${rc})" >&2
 			exit 1
 		fi
 	fi
