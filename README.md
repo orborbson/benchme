@@ -39,3 +39,7 @@ SU=$([[ -n "${TERMUX_VERSION:-}" ]] || (( EUID == 0 )) || printf sudo); $SU apt-
 ```bash
 benchme --help
 ```
+
+## Sample benchmarks
+
+[orborbson/benchme_logs](https://github.com/orborbson/benchme_logs)
